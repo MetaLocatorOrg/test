@@ -137,7 +137,7 @@ Edit `config.php` to customize these settings:
 
 ```php
 'api_key' => 'YOUR_API_KEY_HERE',       // Your MetaLocator API Key
-'api_base_url' => 'https://metalocator.local/api',  // MetaLocator API Base URL
+'api_base_url' => 'https://admin-api.metalocator.com/api/v1',  // MetaLocator API Base URL
 ```
 
 ### Batch Processing
