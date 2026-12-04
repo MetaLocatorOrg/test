@@ -34,5 +34,27 @@ return [
     // append
     // delete_matching
     // For replace, call the /data/bulk operation with DELETE before importing with `add`
-    'mode' => 'update_existing_insert_new'
+    'mode' => 'update_existing_insert_new',
+
+    // Export settings (used by export.php)
+    // CSV file to write (relative to this script). An existing file is overwritten.
+    'export_csv_file' => 'export.csv',
+
+    // The MetaLocator table to export: typically locations, products or a custom table name
+    'export_mltable' => 'locations',
+
+    // Rows requested per API call (max 200). rate_limit_delay is applied between calls.
+    'export_page_size' => 200,
+
+    // Filters that select which records are exported. Leave empty to export everything.
+    // Each key is passed to GET /data as a query parameter:
+    // - Standard filters: state, country, tld, published, keyword, type, geocoded
+    // - Custom fields: use the field's "safe" name: lowercase, with spaces and
+    //   punctuation removed (e.g. a field named "Store Region" becomes "storeregion")
+    // - An array value matches any of the listed values
+    'export_filters' => [
+        // 'published' => 1,
+        // 'storeregion' => 'Midwest',
+        // 'storeregion' => ['Midwest', 'Northeast'],
+    ],
 ];
