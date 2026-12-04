@@ -21,14 +21,15 @@ See [`public-js/README.md`](./public-js/README.md) for setup and usage instructi
 
 ---
 
-### [`private-php`](./private-php) — PHP Bulk Import App
+### [`private-php`](./private-php) — PHP Bulk Import & Export App
 
-A PHP command-line application that demonstrates how to import location data into MetaLocator in bulk using the REST API. It reads location records from a CSV file and sends them to the MetaLocator `/api/data/bulk` endpoint in configurable batches.
+A PHP command-line application that demonstrates how to import location data into MetaLocator in bulk using the REST API. It reads location records from a CSV file and sends them to the MetaLocator `/api/data/bulk` endpoint in configurable batches. It also includes an export script that pages through the `/api/data` endpoint, 200 rows at a time, to write a filtered data set to a local CSV file.
 
 **Key features:**
 - Reads location data from a CSV file (sample data included)
 - Batch processing with configurable batch size (up to 200 records per request)
 - Configurable rate limiting between batches
+- Export to CSV with standard and custom field filters
 - Detailed progress logging and import summary statistics
 - Simple configuration via `config.php`
 

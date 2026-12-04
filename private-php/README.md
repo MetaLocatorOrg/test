@@ -1,11 +1,12 @@
 # MetaLocator REST API Sample Application
 
-This sample application demonstrates how to import location data into MetaLocator using the REST API. It's designed to be simple, self-contained, and easy to understand for developers getting started with the MetaLocator API.
+This sample application demonstrates how to import location data into MetaLocator, and export it back out to CSV, using the REST API. It's designed to be simple, self-contained, and easy to understand for developers getting started with the MetaLocator API.
 
 ## Features
 
 - ✅ **Self-contained**: All code in a single directory
 - ✅ **CSV-based**: Uses a simple CSV file as the data source
+- ✅ **CSV export**: Exports large, filtered data sets to a local CSV file in batches
 - ✅ **Rate limiting**: Respects API rate limits with configurable delays
 - ✅ **Error handling**: Gracefully handles errors with detailed logging
 - ✅ **Progress tracking**: Shows real-time progress and summary statistics
@@ -96,6 +97,55 @@ Success Rate: 100%
 ==================================================
 ```
 
+### 5. Run the Export
+
+`export.php` exports records from MetaLocator to a local CSV file using the `GET /data` endpoint. It requests 200 rows at a time and waits `rate_limit_delay` seconds between requests, so it is safe to run against very large data sets.
+
+Choose which records to export with `export_filters` in `config.php`. For example, to export only published locations whose custom field "Store Region" is "Midwest":
+
+```php
+'export_filters' => [
+    'published' => 1,
+    'storeregion' => 'Midwest',
+],
+```
+
+Then run:
+
+```bash
+php export.php
+```
+
+You should see output like:
+```
+MetaLocator REST API Sample - CSV Export
+==================================================
+API Base URL: https://admin-api.metalocator.com/api/v1
+Table:        locations
+Filters:      {"published":1,"storeregion":"Midwest"}
+Page size:    200 rows per request
+Delay:        1s between requests
+Output file:  export.csv
+==================================================
+
+[2024-01-15 10:40:00] 457 record(s) match. Exporting in 3 request(s)...
+[2024-01-15 10:40:00] [1/3] ✓ Exported 200 row(s), 200 of 457
+[2024-01-15 10:40:02] [2/3] ✓ Exported 200 row(s), 400 of 457
+[2024-01-15 10:40:04] [3/3] ✓ Exported 57 row(s), 457 of 457
+
+==================================================
+Export Summary
+==================================================
+Rows Matched:  457
+Rows Exported: 457
+Pages Fetched: 3
+Elapsed Time:  5.2s
+Output File:   /path/to/export.csv
+==================================================
+```
+
+The CSV header is taken from the fields of the first record. Nested values such as `tags` are written as JSON. If no records match the filters, the script says so and leaves any existing output file untouched.
+
 ## Configuration Options
 
 Edit `config.php` to customize these settings:
@@ -131,6 +181,24 @@ Change the CSV file path:
 'csv_file' => 'sample_locations.csv',  // Path relative to this directory
 ```
 
+### Export Settings
+
+Control what `export.php` exports and where it writes it:
+
+```php
+'export_csv_file' => 'export.csv',   // Output file, relative to this directory (overwritten)
+'export_mltable' => 'locations',     // Table to export: locations, products or a custom table
+'export_page_size' => 200,           // Rows per request (max 200)
+'export_filters' => [],              // Filters passed to GET /data (empty = export everything)
+```
+
+`export_filters` accepts:
+- **Standard filters**: `state`, `country`, `tld`, `published`, `keyword`, `type`, `geocoded`
+- **Custom field filters**: use the field's *safe name*, which is the field name in lowercase with spaces and punctuation removed. A field named `Store Region` is filtered as `storeregion`.
+- **Multiple values**: an array value matches any of the listed values, e.g. `'storeregion' => ['Midwest', 'Northeast']`
+
+When several filters are given, records must match all of them.
+
 ### Debug Mode
 
 Enable/disable detailed logging:
@@ -141,7 +209,9 @@ Enable/disable detailed logging:
 
 ## API Endpoints Used
 
-This sample application uses the MetaLocator REST API's **bulk import** endpoint:
+### Import
+
+`import.php` uses the MetaLocator REST API's **bulk import** endpoint:
 
 - **Endpoint**: `/api/data/bulk`
 - **Method**: POST
@@ -152,6 +222,17 @@ The bulk import endpoint:
 - Accepts up to 200 records per request
 - Creates or updates locations based on the data provided
 - Returns detailed results for each record including any warnings or errors
+
+### Export
+
+`export.php` uses the **list records** endpoint:
+
+- **Endpoint**: `/api/v1/data`
+- **Method**: GET
+- **Authentication**: X-API-Key header (private-scoped key)
+- **Paging**: `limit` (rows per page, max 200) and `limitstart` (offset of the first row)
+
+The response looks like `{"total": 457, "limit": 200, "limitstart": 0, "results": [...]}`, where `total` is the number of records matching the filters across all pages. The script reads `total` from the first response, then requests pages until it has that many rows. If records are added or deleted while the export runs, the script stops at the first empty page and prints a note when the row count differs from `total`.
 
 ## Troubleshooting
 
@@ -171,7 +252,10 @@ Check your internet connection and firewall settings. The application needs to a
 Verify that your API key is correct in `config.php`. The API uses X-API-Key header authentication.
 
 ### Rate Limit Errors (429)
-Increase the `rate_limit_delay` value in `config.php` to slow down batch requests.
+Increase the `rate_limit_delay` value in `config.php` to slow down batch requests. `export.php` also waits and retries automatically when it receives a 429, honoring the `Retry-After` header when the API sends one.
+
+### Export file is empty or has fewer rows than expected
+Check `export_filters` in `config.php`. Custom field filters must use the field's safe name (lowercase, no spaces or punctuation), and every filter must match for a record to be exported.
 
 ## Advanced Usage
 
@@ -201,6 +285,8 @@ The application automatically handles batch processing. For very large datasets:
 ## Files in This Package
 
 - `import.php` - Main import script with bulk API support
+- `export.php` - Export script that writes filtered records to a local CSV file
+- `data-operations.php` - Create, read, update and delete individual records
 - `config.example.php` - Example configuration file
 - `sample_locations.csv` - Sample data file with Hours and Category fields
 - `README.md` - This documentation file
